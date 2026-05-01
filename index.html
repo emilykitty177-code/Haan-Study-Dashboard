@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Study Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --pink-50:#fdf0f4;--pink-100:#f9d0df;--pink-200:#f3a8c1;--pink-300:#e882a8;
+    --pink-500:#c96a8e;--pink-700:#8a3d5e;--pink-900:#4a1528;
+    --mauve:#f5e8ec;--mauve2:#ede0e4;--cream:#fdf8f5;
+    --text:#3a2832;--text2:#7a5566;--text3:#b08090;
+    --border:#e8d5db;--white:#ffffff;
+    --accent: #c96a8e;
+  }
+  body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--text);min-height:100vh}
+  h1,h2,h3{font-family:'Playfair Display',serif}
+
+  .dash{max-width:960px;margin:0 auto;padding:24px 20px 60px}
+
+  /* Banner */
+  .banner{position:relative;border-radius:16px;overflow:hidden;margin-bottom:20px;height:160px;background:linear-gradient(135deg,#fce4ec,#f8bbd0,#e1bee7);cursor:pointer}
+  .banner img{width:100%;height:100%;object-fit:cover;display:block}
+  .banner-placeholder{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--text3);font-size:13px}
+  .banner-placeholder span{font-size:32px}
+  .banner-upload-btn{position:absolute;bottom:10px;right:12px;background:rgba(255,255,255,.85);border:none;border-radius:20px;padding:5px 14px;font-size:12px;font-family:'DM Sans',sans-serif;color:var(--text2);cursor:pointer;backdrop-filter:blur(4px);transition:.15s;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+  .banner-upload-btn:hover{background:white;color:var(--pink-700)}
+  #bannerFileInput{display:none}
+
+  /* Quote */
+  .quote-bar{background:var(--white);border:0.5px solid var(--border);border-radius:12px;padding:13px 18px;margin-bottom:18px;display:flex;align-items:center;gap:10px}
+  .quote-bar span{font-size:18px;flex-shrink:0}
+  .quote-bar input{flex:1;border:none;outline:none;font-style:italic;font-size:13.5px;font-family:'DM Sans',sans-serif;color:var(--text2);background:transparent}
+  .quote-bar input:focus{color:var(--text);border-bottom:1.5px solid var(--pink-200)}
+
+  /* Header */
+  .top-row{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:8px}
+  .dash-title{font-size:32px;font-weight:400;color:var(--text);cursor:text;outline:none}
+  .dash-title:focus{border-bottom:1.5px dashed var(--pink-200)}
+  .date-str{font-size:13px;color:var(--text3);margin-top:4px}
+
+  /* Cards */
+  .card{background:var(--white);border:0.5px solid var(--border);border-radius:14px;padding:18px 20px}
+  .card-title{font-size:10.5px;text-transform:uppercase;letter-spacing:1.4px;color:var(--text3);margin-bottom:14px;font-weight:500}
+
+  /* Grids */
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+  @media(max-width:640px){
+    .grid-2,.grid-3{grid-template-columns:1fr 1fr}
+    .banner{height:72px}
+  }
+  @media(max-width:400px){
+    .grid-2,.grid-3{grid-template-columns:1fr}
+  }
+
+  /* To-do */
+  .todo-item{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:0.5px solid var(--mauve2)}
+  .todo-item:last-child{border-bottom:none}
+  .todo-item input[type=checkbox]{width:15px;height:15px;accent-color:var(--pink-500);cursor:pointer;flex-shrink:0}
+  .todo-item label{font-size:13.5px;color:var(--text);cursor:pointer;flex:1;line-height:1.4}
+  .todo-item label.done{text-decoration:line-through;color:var(--text3)}
+  .todo-del{background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;padding:0 4px;opacity:0;transition:.15s}
+  .todo-item:hover .todo-del{opacity:1}
+  .add-row{display:flex;gap:8px;margin-top:12px}
+  .add-row input{flex:1;border:0.5px solid var(--border);border-radius:8px;padding:7px 10px;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;background:var(--pink-50)}
+  .add-row input:focus{border-color:var(--pink-500)}
+  .btn-pink{background:var(--pink-500);color:white;border:none;border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap;transition:.15s}
+  .btn-pink:hover{background:var(--pink-700)}
+
+  /* Clock */
+  .clock-wrap{display:flex;justify-content:center;align-items:center;gap:6px;padding:14px 0}
+  .clock-num{background:var(--mauve);border-radius:12px;padding:10px 14px;font-size:36px;font-weight:400;color:var(--text);font-variant-numeric:tabular-nums;min-width:64px;text-align:center;font-family:'Playfair Display',serif}
+  .clock-colon{font-size:30px;color:var(--pink-500);font-weight:300;margin-bottom:6px}
+
+  /* Progress */
+  .prog-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+  .prog-label{font-size:12px;color:var(--text2);width:52px}
+  .prog-track{flex:1;height:9px;background:var(--mauve2);border-radius:10px;overflow:hidden}
+  .prog-fill{height:100%;background:linear-gradient(90deg,var(--pink-200),var(--pink-500));border-radius:10px;transition:width 1.2s ease}
+  .prog-pct{font-size:12px;color:var(--text3);width:36px;text-align:right}
+
+  /* Assignment Tracker */
+  .assign-table{width:100%;border-collapse:collapse;font-size:13px}
+  .assign-table th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--text3);padding:5px 8px;border-bottom:0.5px solid var(--border);font-weight:400}
+  .assign-table td{padding:8px 8px;border-bottom:0.5px solid var(--mauve);vertical-align:middle}
+  .assign-table tr:last-child td{border-bottom:none}
+  .badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:500}
+  .badge-test{background:#fce4ec;color:#c2185b}
+  .badge-ind{background:#e8f5e9;color:#2e7d32}
+  .badge-hw{background:#e3f2fd;color:#1565c0}
+  .status-sel{border:0.5px solid var(--border);border-radius:6px;padding:3px 6px;font-size:12px;font-family:'DM Sans',sans-serif;background:var(--pink-50);color:var(--text);outline:none;cursor:pointer}
+  .add-assign{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap}
+  .add-assign input,.add-assign select{border:0.5px solid var(--border);border-radius:8px;padding:6px 10px;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;background:var(--pink-50);color:var(--text)}
+  .add-assign input:focus,.add-assign select:focus{border-color:var(--pink-500)}
+  .f-name{flex:2;min-width:120px}
+  .f-date{flex:1.5;min-width:130px}
+  .f-cat{flex:1;min-width:100px}
+
+  /* Systems */
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+  .sec-head h2{font-size:20px;font-weight:400}
+  .sec-head small{font-size:12px;color:var(--text3)}
+  .sys-card{border-radius:13px;overflow:hidden;border:0.5px solid var(--border);background:var(--white);cursor:pointer;transition:.18s;text-decoration:none;display:block}
+  .sys-card:hover{transform:translateY(-3px);box-shadow:0 6px 20px rgba(180,100,130,.12)}
+  .sys-img{height:72px;display:flex;align-items:center;justify-content:center;font-size:26px;position:relative}
+  .sys-label{padding:9px 12px;font-size:12.5px;font-weight:500;color:var(--text);outline:none}
+  .sc1{background:linear-gradient(135deg,#fce4ec,#f8bbd0)}
+  .sc2{background:linear-gradient(135deg,#e8eaf6,#c5cae9)}
+  .sc3{background:linear-gradient(135deg,#e8f5e9,#c8e6c9)}
+  .sc4{background:linear-gradient(135deg,#fff8e1,#ffecb3)}
+  .sc5{background:linear-gradient(135deg,#e0f7fa,#b2ebf2)}
+  .sc6{background:linear-gradient(135deg,#f3e5f5,#e1bee7)}
+
+  /* Resources */
+  .res-list{list-style:none}
+  .res-list li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:0.5px solid var(--mauve);font-size:13.5px}
+  .res-list li:last-child{border-bottom:none}
+  .r-icon{font-size:16px;flex-shrink:0}
+  .res-list a{color:var(--pink-700);text-decoration:none;font-weight:500}
+  .res-list a:hover{text-decoration:underline}
+  .r-desc{font-size:11.5px;color:var(--text3)}
+
+  /* Spotify */
+  .sp-card{background:#3d1e2c;border-radius:14px;padding:16px;color:white}
+  .sp-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .sp-cover{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,#f8bbd0,#f48fb1);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+  .sp-title{font-size:14px;font-weight:500}
+  .sp-sub{font-size:11px;color:#c9a0b5;margin-top:2px}
+  .sp-brand{margin-left:auto;font-size:10px;color:#c9a0b5}
+  .sp-prog{height:3px;background:#5a3348;border-radius:3px;cursor:pointer;margin-bottom:10px}
+  .sp-prog-fill{height:100%;width:35%;background:#f06292;border-radius:3px;transition:width .3s;pointer-events:none}
+  .sp-controls{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:12px}
+  .sp-btn{background:none;border:none;color:#c9a0b5;cursor:pointer;font-size:16px;padding:4px;transition:.15s}
+  .sp-btn:hover{color:white}
+  .sp-play{background:white;color:#3d1e2c;border:none;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;transition:.15s}
+  .sp-play:hover{transform:scale(1.08)}
+  .sp-track{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:0.5px solid #5a3348;font-size:12px}
+  .sp-track:last-child{border-bottom:none}
+  .sp-t-num{color:#7a5568;width:14px;text-align:center}
+  .sp-t-name{flex:1;color:white}
+  .sp-t-dur{color:#c9a0b5}
+
+  /* Motivation */
+  .moto-card{background:var(--pink-50);border:0.5px solid var(--pink-100);border-radius:14px;padding:24px 28px;text-align:center;margin-top:14px}
+  .moto-small{font-size:13px;color:var(--text2);margin-bottom:8px;font-style:italic}
+  .moto-input{border:none;border-bottom:1.5px dashed var(--pink-200);outline:none;text-align:center;font-family:'Playfair Display',serif;font-size:18px;color:var(--text);background:transparent;width:100%;padding:4px 0}
+
+  ::-webkit-scrollbar{width:6px}
+  ::-webkit-scrollbar-track{background:var(--cream)}
+  ::-webkit-scrollbar-thumb{background:var(--pink-200);border-radius:3px}
+
+  /* ===== SETTINGS PANEL ===== */
+  .settings-fab{position:fixed;bottom:28px;right:28px;width:48px;height:48px;border-radius:50%;background:var(--pink-500);color:white;border:none;font-size:20px;cursor:pointer;box-shadow:0 4px 16px rgba(180,80,120,.35);z-index:1000;transition:.2s;display:flex;align-items:center;justify-content:center}
+  .settings-fab:hover{background:var(--pink-700);transform:scale(1.08)}
+
+  .settings-overlay{position:fixed;inset:0;background:rgba(58,40,50,.25);z-index:999;opacity:0;pointer-events:none;transition:.25s;backdrop-filter:blur(2px)}
+  .settings-overlay.open{opacity:1;pointer-events:all}
+
+  .settings-panel{position:fixed;top:0;right:-420px;width:400px;max-width:95vw;height:100vh;background:var(--white);border-left:1px solid var(--border);z-index:1000;overflow-y:auto;transition:.3s cubic-bezier(.4,0,.2,1);box-shadow:-8px 0 40px rgba(180,80,120,.12)}
+  .settings-panel.open{right:0}
+
+  .sp-header{padding:20px 22px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--white);z-index:1}
+  .sp-header h3{font-size:18px;font-weight:500;color:var(--text)}
+  .sp-close{background:none;border:none;font-size:20px;cursor:pointer;color:var(--text3);padding:4px;border-radius:6px;transition:.15s}
+  .sp-close:hover{background:var(--mauve);color:var(--text)}
+
+  .sp-body{padding:18px 22px 40px}
+  .sp-section{margin-bottom:24px}
+  .sp-section-title{font-size:10px;text-transform:uppercase;letter-spacing:1.4px;color:var(--text3);font-weight:500;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid var(--mauve2)}
+
+  .sp-field{margin-bottom:14px}
+  .sp-label{font-size:12px;color:var(--text2);margin-bottom:5px;display:block;font-weight:500}
+  .sp-input{width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;background:var(--pink-50);color:var(--text);transition:.15s}
+  .sp-input:focus{border-color:var(--pink-500)}
+
+  .color-row{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:6px}
+  .color-swatch{width:100%;aspect-ratio:1;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:.15s}
+  .color-swatch:hover,.color-swatch.active{border-color:var(--text);transform:scale(1.12)}
+
+  .emoji-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .emoji-btn{font-size:20px;padding:5px 8px;border:1px solid var(--border);border-radius:8px;cursor:pointer;background:var(--pink-50);transition:.15s;line-height:1}
+  .emoji-btn:hover{background:var(--mauve);transform:scale(1.12)}
+
+  .sp-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+  .res-edit-item{display:flex;gap:6px;margin-bottom:8px;align-items:center}
+  .res-edit-item input{flex:1;border:1px solid var(--border);border-radius:7px;padding:6px 9px;font-size:12px;font-family:'DM Sans',sans-serif;outline:none;background:var(--pink-50);color:var(--text)}
+  .res-edit-item input:focus{border-color:var(--pink-500)}
+  .res-del-btn{background:none;border:none;cursor:pointer;color:var(--text3);font-size:15px;padding:2px 4px;transition:.15s}
+  .res-del-btn:hover{color:#c2185b}
+  .btn-outline{background:none;border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;color:var(--text2);transition:.15s;width:100%;margin-top:4px}
+  .btn-outline:hover{border-color:var(--pink-500);color:var(--pink-700)}
+
+  .track-edit{display:flex;gap:6px;margin-bottom:8px;align-items:center}
+  .track-edit input{flex:1;border:1px solid var(--border);border-radius:7px;padding:6px 9px;font-size:12px;font-family:'DM Sans',sans-serif;outline:none;background:#f5e8f0;color:#fff;background:#5a3348}
+  .track-edit input::placeholder{color:#9a7088}
+  .track-edit input:focus{border-color:#f06292}
+
+  .sys-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .sys-edit-item{display:flex;gap:6px;align-items:center;background:var(--pink-50);border:1px solid var(--border);border-radius:8px;padding:7px 9px}
+  .sys-edit-item input{flex:1;border:none;outline:none;font-size:12.5px;font-family:'DM Sans',sans-serif;background:transparent;color:var(--text)}
+  .sys-emoji-btn{font-size:18px;cursor:pointer;padding:0;background:none;border:none}
+
+  .apply-btn{width:100%;background:linear-gradient(135deg,var(--pink-500),var(--pink-700));color:white;border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;margin-top:10px;transition:.15s}
+  .apply-btn:hover{opacity:.9;transform:translateY(-1px)}
+
+  .toast{position:fixed;bottom:90px;right:28px;background:var(--text);color:white;border-radius:10px;padding:10px 18px;font-size:13px;z-index:2000;opacity:0;transform:translateY(10px);transition:.3s;pointer-events:none}
+  .toast.show{opacity:1;transform:translateY(0)}
+</style>
+</head>
+<body>
+<div class="dash">
+
+  <!-- Banner -->
+  <div class="banner" id="bannerEl" onclick="document.getElementById('bannerFileInput').click()">
+    <div class="banner-placeholder" id="bannerPlaceholder">
+      <span>🖼️</span>
+      <p>Nhấn để chọn ảnh bìa</p>
+    </div>
+    <img id="bannerImg" style="display:none" alt="banner" />
+    <button class="banner-upload-btn" onclick="event.stopPropagation();document.getElementById('bannerFileInput').click()">🖼 Đổi ảnh</button>
+    <input type="file" id="bannerFileInput" accept="image/*" onchange="handleBannerUpload(event)" />
+  </div>
+
+  <!-- Quote -->
+  <div class="quote-bar">
+    <span id="quoteIcon">🧘</span>
+    <input type="text" id="quoteInput" value="She believed she could, so she did everything." />
+  </div>
+
+  <!-- Header -->
+  <div class="top-row">
+    <div>
+      <h1 class="dash-title" contenteditable="true" id="dashTitle">Dashboard</h1>
+      <p class="date-str" id="dateStr"></p>
+    </div>
+  </div>
+
+  <!-- Row 1: To-do + Clock/Progress -->
+  <div class="grid-2">
+    <div class="card">
+      <p class="card-title">To-do hôm nay</p>
+      <div id="todoList"></div>
+      <div class="add-row">
+        <input type="text" id="taskInput" placeholder="Thêm việc cần làm…" />
+        <button class="btn-pink" onclick="addTask()">+ Thêm</button>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card">
+        <p class="card-title">Đồng hồ</p>
+        <div class="clock-wrap">
+          <div class="clock-num" id="ch">00</div>
+          <div class="clock-colon">:</div>
+          <div class="clock-num" id="cm">00</div>
+          <div class="clock-colon">:</div>
+          <div class="clock-num" id="cs">00</div>
+        </div>
+      </div>
+      <div class="card">
+        <p class="card-title">Tiến độ thời gian</p>
+        <div id="progressBars"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Assignment Tracker -->
+  <div class="card" style="margin-bottom:14px">
+    <p class="card-title">Assignment Tracker</p>
+    <table class="assign-table">
+      <thead>
+        <tr>
+          <th>Bài tập / Môn</th>
+          <th>Hạn nộp</th>
+          <th>Loại</th>
+          <th>Trạng thái</th>
+        </tr>
+      </thead>
+      <tbody id="assignTbody"></tbody>
+    </table>
+    <div class="add-assign">
+      <input class="f-name" type="text" id="aName" placeholder="Tên bài tập" />
+      <input class="f-date" type="date" id="aDate" />
+      <select class="f-cat" id="aCat">
+        <option value="Test">Test</option>
+        <option value="Individual">Cá nhân</option>
+        <option value="Homework">Bài tập</option>
+      </select>
+      <button class="btn-pink" onclick="addAssign()">+ Thêm</button>
+    </div>
+  </div>
+
+  <!-- Systems -->
+  <div class="sec-head">
+    <h2>Systems</h2>
+    <small>Nhấn để chỉnh tên</small>
+  </div>
+  <div class="grid-3" id="sysGrid"></div>
+
+  <!-- Resources + Spotify -->
+  <div class="grid-2">
+    <div class="card">
+      <p class="card-title">Resources</p>
+      <ul class="res-list" id="resList"></ul>
+    </div>
+
+    <div class="sp-card">
+      <div class="sp-top">
+        <div class="sp-cover" id="spCoverEl">🎵</div>
+        <div>
+          <div class="sp-title" id="spTitleEl">Study Playlist</div>
+          <div class="sp-sub" id="spSubEl">lo-fi · chill</div>
+        </div>
+        <div class="sp-brand">♠ Spotify</div>
+      </div>
+      <div class="sp-prog" id="spProg" onclick="seekTrack(event)">
+        <div class="sp-prog-fill" id="spFill"></div>
+      </div>
+      <div class="sp-controls">
+        <button class="sp-btn" onclick="prevTrack()">⏮</button>
+        <button class="sp-play" id="spPlay" onclick="togglePlay()">▶</button>
+        <button class="sp-btn" onclick="nextTrack()">⏭</button>
+      </div>
+      <div id="trackList"></div>
+    </div>
+  </div>
+
+  <!-- Motivation -->
+  <div class="moto-card">
+    <p class="moto-small">reminder</p>
+    <input class="moto-input" id="motoInput" value="you'll never feel 100% ready. do it anyway." />
+  </div>
+
+</div>
+
+<!-- Settings FAB -->
+<button class="settings-fab" onclick="openSettings()" title="Chỉnh sửa Dashboard">⚙️</button>
+<div class="settings-overlay" id="settingsOverlay" onclick="closeSettings()"></div>
+
+<!-- Settings Panel -->
+<div class="settings-panel" id="settingsPanel">
+  <div class="sp-header">
+    <h3>✏️ Chỉnh sửa Dashboard</h3>
+    <button class="sp-close" onclick="closeSettings()">✕</button>
+  </div>
+  <div class="sp-body">
+
+    <!-- General -->
+    <div class="sp-section">
+      <div class="sp-section-title">Thông tin chung</div>
+      <div class="sp-field">
+        <label class="sp-label">Tiêu đề Dashboard</label>
+        <input class="sp-input" id="cfg-title" placeholder="Dashboard" />
+      </div>
+      <div class="sp-field">
+        <label class="sp-label">Quote / Câu nói yêu thích</label>
+        <input class="sp-input" id="cfg-quote" />
+      </div>
+      <div class="sp-field">
+        <label class="sp-label">Icon quote</label>
+        <div class="emoji-row" id="quoteIconPicker"></div>
+      </div>
+      <div class="sp-field">
+        <label class="sp-label">Câu động lực (reminder)</label>
+        <input class="sp-input" id="cfg-moto" />
+      </div>
+    </div>
+
+    <!-- Theme color -->
+    <div class="sp-section">
+      <div class="sp-section-title">Màu chủ đạo</div>
+      <div class="color-row" id="colorPicker"></div>
+    </div>
+
+    <!-- Banner emojis -->
+    <div class="sp-section">
+      <div class="sp-section-title">Banner (4 ô emoji)</div>
+      <div class="sp-row">
+        <div class="sp-field">
+          <label class="sp-label">Ô 1</label>
+          <input class="sp-input" id="cfg-b0" maxlength="4" />
+        </div>
+        <div class="sp-field">
+          <label class="sp-label">Ô 2</label>
+          <input class="sp-input" id="cfg-b1" maxlength="4" />
+        </div>
+        <div class="sp-field">
+          <label class="sp-label">Ô 3</label>
+          <input class="sp-input" id="cfg-b2" maxlength="4" />
+        </div>
+        <div class="sp-field">
+          <label class="sp-label">Ô 4</label>
+          <input class="sp-input" id="cfg-b3" maxlength="4" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Systems -->
+    <div class="sp-section">
+      <div class="sp-section-title">Systems (6 thẻ)</div>
+      <div class="sys-edit-grid" id="sysEditor"></div>
+    </div>
+
+    <!-- Resources -->
+    <div class="sp-section">
+      <div class="sp-section-title">Resources (links)</div>
+      <div id="resEditor"></div>
+      <button class="btn-outline" onclick="addResField()">+ Thêm link</button>
+    </div>
+
+    <!-- Spotify -->
+    <div class="sp-section">
+      <div class="sp-section-title">Playlist / Nhạc</div>
+      <div class="sp-field">
+        <label class="sp-label">Tên playlist</label>
+        <input class="sp-input" id="cfg-sp-title" />
+      </div>
+      <div class="sp-field">
+        <label class="sp-label">Mô tả (lo-fi · chill…)</label>
+        <input class="sp-input" id="cfg-sp-sub" />
+      </div>
+      <div class="sp-field">
+        <label class="sp-label">Icon cover</label>
+        <input class="sp-input" id="cfg-sp-cover" maxlength="4" />
+      </div>
+      <div class="sp-field">
+        <label class="sp-label">Bài hát (tên · thời lượng mm:ss)</label>
+        <div id="trackEditor"></div>
+        <button class="btn-outline" onclick="addTrackField()">+ Thêm bài</button>
+      </div>
+    </div>
+
+    <button class="apply-btn" onclick="applySettings()">💾 Lưu thay đổi</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">✅ Đã lưu!</div>
+
+<script>
+const pad = n => String(n).padStart(2,'0');
+const $ = id => document.getElementById(id);
+const save = (k,v) => localStorage.setItem(k, JSON.stringify(v));
+const load = (k,d) => { try{ const v=localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } };
+const esc = s => { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; };
+
+/* ── Default config ── */
+const DEFAULT_CFG = {
+  title: 'Dashboard',
+  quote: 'She believed she could, so she did everything.',
+  quoteIcon: '🧘',
+  moto: "you'll never feel 100% ready. do it anyway.",
+  accent: '#c96a8e',
+  banner: ['🌸','✈️','💪','💻'],
+  systems: [
+    {emoji:'🌿',label:'Life & Planning'},
+    {emoji:'📚',label:'School & Work'},
+    {emoji:'🧘',label:'Wellness / Health'},
+    {emoji:'📔',label:'Journal'},
+    {emoji:'✨',label:'Mindset'},
+    {emoji:'💰',label:'Finance'},
+  ],
+  resources: [
+    {icon:'📺',name:'Khan Academy',url:'https://khanacademy.org',desc:'Khóa học miễn phí'},
+    {icon:'🔢',name:'Wolfram Alpha',url:'https://wolframalpha.com',desc:'Tính toán'},
+    {icon:'🔍',name:'JSTOR',url:'https://jstor.org',desc:'Thư viện học thuật'},
+    {icon:'🤖',name:'ChatGPT',url:'https://chatgpt.com',desc:'Tạo ghi chú AI'},
+    {icon:'💠',name:'Google Gemini',url:'https://gemini.google.com',desc:'Trợ lý AI'},
+  ],
+  spTitle: 'Study Playlist',
+  spSub: 'lo-fi · chill',
+  spCover: '🎵',
+  tracks: [
+    {name:'First Date – frad', dur:'2:53'},
+    {name:'She Share St... – Linearwave', dur:'1:20'},
+    {name:'Cute – Prod by Rose', dur:'2:58'},
+  ]
+};
+
+let cfg = load('sd_cfg', DEFAULT_CFG);
+// Merge defaults for missing keys
+cfg = Object.assign({}, DEFAULT_CFG, cfg);
+
+const THEME_COLORS = [
+  {val:'#c96a8e',label:'Hồng'},
+  {val:'#7b6cf6',label:'Tím'},
+  {val:'#4ea8de',label:'Xanh dương'},
+  {val:'#52b788',label:'Xanh lá'},
+  {val:'#e07c3a',label:'Cam'},
+  {val:'#e05c8a',label:'Hồng đậm'},
+  {val:'#a78bfa',label:'Lavender'},
+  {val:'#f472b6',label:'Pink pastel'},
+  {val:'#34d399',label:'Mint'},
+  {val:'#fb923c',label:'Peach'},
+  {val:'#60a5fa',label:'Sky'},
+  {val:'#f87171',label:'Đỏ nhạt'},
+];
+
+const QUOTE_ICONS = ['🧘','🌸','💫','✨','🌙','🦋','🌻','🍀','💖','🌈','🎯','📖'];
+
+/* ── Apply theme color ── */
+function applyAccent(color){
+  document.documentElement.style.setProperty('--pink-500', color);
+  // derive lighter/darker shades
+  document.documentElement.style.setProperty('--accent', color);
+}
+
+/* ── Render everything from cfg ── */
+function renderAll(){
+  applyAccent(cfg.accent || '#c96a8e');
+
+  // Title
+  $('dashTitle').textContent = cfg.title || 'Dashboard';
+  // Quote
+  $('quoteInput').value = cfg.quote || '';
+  $('quoteIcon').textContent = cfg.quoteIcon || '🧘';
+  // Moto
+  $('motoInput').value = cfg.moto || '';
+  // Banner image
+  const savedBanner = localStorage.getItem('sd_banner_img');
+  if(savedBanner){
+    $('bannerImg').src = savedBanner;
+    $('bannerImg').style.display = 'block';
+    $('bannerPlaceholder').style.display = 'none';
+  }
+  // Systems
+  renderSystems();
+  // Resources
+  renderResources();
+  // Spotify
+  $('spTitleEl').textContent = cfg.spTitle||'Study Playlist';
+  $('spSubEl').textContent = cfg.spSub||'lo-fi · chill';
+  $('spCoverEl').textContent = cfg.spCover||'🎵';
+  renderTracks();
+}
+
+/* ── Systems ── */
+const SYS_COLORS = ['sc1','sc2','sc3','sc4','sc5','sc6'];
+function renderSystems(){
+  const grid = $('sysGrid');
+  grid.innerHTML = (cfg.systems||[]).map((s,i)=>
+    `<div class="sys-card">
+      <div class="sys-img ${SYS_COLORS[i]||'sc1'}">${esc(s.emoji||'📌')}</div>
+      <div class="sys-label" contenteditable="true" onblur="saveSysLabel(${i},this.textContent)">${esc(s.label)}</div>
+    </div>`
+  ).join('');
+}
+function saveSysLabel(i,v){ cfg.systems[i].label=v.trim(); saveCfg(); }
+
+/* ── Resources ── */
+function renderResources(){
+  $('resList').innerHTML = (cfg.resources||[]).map(r=>
+    `<li>
+      <span class="r-icon">${esc(r.icon)}</span>
+      <a href="${esc(r.url)}" target="_blank">${esc(r.name)}</a>
+      <span class="r-desc"> – ${esc(r.desc)}</span>
+    </li>`
+  ).join('');
+}
+
+/* ── Spotify tracks ── */
+let spPlaying=false, spProgress=35, spTimer=null, spCurrent=0;
+function renderTracks(){
+  const list = $('trackList');
+  list.innerHTML = (cfg.tracks||[]).map((t,i)=>
+    `<div class="sp-track" id="sp${i}">
+      <span class="sp-t-num">${i+1}</span>
+      <span class="sp-t-name">${esc(t.name)}</span>
+      <span class="sp-t-dur">${esc(t.dur)}</span>
+    </div>`
+  ).join('');
+  highlightTrack();
+}
+function togglePlay(){
+  spPlaying=!spPlaying;
+  $('spPlay').textContent=spPlaying?'⏸':'▶';
+  if(spPlaying){spTimer=setInterval(tickSp,1000);}
+  else{clearInterval(spTimer);}
+}
+function parseDur(d){ const p=d.split(':'); return (parseInt(p[0]||0)*60)+(parseInt(p[1]||0)); }
+function tickSp(){
+  const dur = parseDur((cfg.tracks[spCurrent]||{}).dur||'3:00');
+  spProgress+=100/dur;
+  if(spProgress>=100){spProgress=0;nextTrack();return;}
+  $('spFill').style.width=spProgress.toFixed(1)+'%';
+}
+function prevTrack(){spProgress=0;spCurrent=(spCurrent-1+(cfg.tracks||[]).length)%(cfg.tracks||[1]).length;highlightTrack();}
+function nextTrack(){spProgress=0;spCurrent=(spCurrent+1)%(cfg.tracks||[1]).length;highlightTrack();}
+function highlightTrack(){
+  (cfg.tracks||[]).forEach((_,i)=>{
+    const t=$('sp'+i);
+    if(t)t.style.background=(i===spCurrent)?'rgba(255,255,255,.07)':'';
+  });
+  $('spFill').style.width=spProgress+'%';
+}
+function seekTrack(e){
+  const r=$('spProg').getBoundingClientRect();
+  spProgress=Math.round(((e.clientX-r.left)/r.width)*100);
+  $('spFill').style.width=spProgress+'%';
+}
+
+/* ── Date ── */
+(function(){
+  const d=new Date();
+  const days=['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'];
+  $('dateStr').textContent=`${days[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
+})();
+
+/* ── Clock ── */
+function tick(){
+  const n=new Date();
+  $('ch').textContent=pad(n.getHours());
+  $('cm').textContent=pad(n.getMinutes());
+  $('cs').textContent=pad(n.getSeconds());
+  renderProgress(n);
+}
+setInterval(tick,1000);tick();
+
+/* ── Progress ── */
+let progBuilt=false;
+function renderProgress(n){
+  const dayStart=new Date(n);dayStart.setHours(0,0,0,0);
+  const dayPct=Math.round(((n-dayStart)/86400000)*100);
+  const weekStart=new Date(n);weekStart.setDate(n.getDate()-(n.getDay()||7)+1);weekStart.setHours(0,0,0,0);
+  const weekEnd=new Date(weekStart);weekEnd.setDate(weekStart.getDate()+7);
+  const weekPct=Math.round(((n-weekStart)/(weekEnd-weekStart))*100);
+  const monthStart=new Date(n.getFullYear(),n.getMonth(),1);
+  const monthEnd=new Date(n.getFullYear(),n.getMonth()+1,1);
+  const monthPct=Math.round(((n-monthStart)/(monthEnd-monthStart))*100);
+  const yearStart=new Date(n.getFullYear(),0,1);
+  const yearEnd=new Date(n.getFullYear()+1,0,1);
+  const yearPct=Math.round(((n-yearStart)/(yearEnd-yearStart))*100);
+  const rows=[['Day',dayPct],['Week',weekPct],['Month',monthPct],['Year',yearPct]];
+  const el=$('progressBars');
+  if(!progBuilt){
+    el.innerHTML=rows.map(([l,v])=>
+      `<div class="prog-row"><span class="prog-label">${l}</span>
+      <div class="prog-track"><div class="prog-fill" id="pf${l}" style="width:${v}%"></div></div>
+      <span class="prog-pct" id="pp${l}">${v}%</span></div>`).join('');
+    progBuilt=true;
+  } else {
+    rows.forEach(([l,v])=>{
+      const f=$('pf'+l),p=$('pp'+l);
+      if(f)f.style.width=v+'%';
+      if(p)p.textContent=v+'%';
+    });
+  }
+}
+
+/* ── To-do ── */
+let tasks=load('sd_tasks',[
+  {t:'Đọc bài mới',d:false},
+  {t:'Làm bài tập về nhà',d:false},
+  {t:'Ôn tập ghi chú',d:false}
+]);
+function saveTasks(){save('sd_tasks',tasks);}
+function renderTasks(){
+  $('todoList').innerHTML=tasks.map((tk,i)=>
+    `<div class="todo-item">
+      <input type="checkbox" id="ck${i}" ${tk.d?'checked':''} onchange="toggleTask(${i})">
+      <label for="ck${i}" class="${tk.d?'done':''}">${esc(tk.t)}</label>
+      <button class="todo-del" onclick="removeTask(${i})" title="Xóa">✕</button>
+    </div>`).join('');
+}
+function addTask(){const inp=$('taskInput'),v=inp.value.trim();if(!v)return;tasks.push({t:v,d:false});saveTasks();renderTasks();inp.value='';}
+function toggleTask(i){tasks[i].d=!tasks[i].d;saveTasks();renderTasks();}
+function removeTask(i){tasks.splice(i,1);saveTasks();renderTasks();}
+$('taskInput').addEventListener('keydown',e=>{if(e.key==='Enter')addTask();});
+renderTasks();
+
+/* ── Assignments ── */
+let assigns=load('sd_assigns',[
+  {n:'Kiểm tra nội bộ',date:'2025-09-09',cat:'Test',status:'Not started'},
+  {n:'Bài tập cá nhân',date:'2025-10-17',cat:'Individual',status:'Not started'},
+  {n:'Thi cuối kỳ',date:'2025-10-27',cat:'Test',status:'Not started'}
+]);
+const catBadge={Test:'badge-test',Individual:'badge-ind',Homework:'badge-hw'};
+const statusOpts=['Not started','In progress','Done'];
+function saveAssigns(){save('sd_assigns',assigns);}
+function renderAssigns(){
+  $('assignTbody').innerHTML=assigns.map((a,i)=>
+    `<tr>
+      <td>${esc(a.n)}</td>
+      <td style="color:#c2185b;font-size:12.5px">${a.date}</td>
+      <td><span class="badge ${catBadge[a.cat]||'badge-hw'}">${esc(a.cat)}</span></td>
+      <td><select class="status-sel" onchange="changeStatus(${i},this.value)">
+        ${statusOpts.map(s=>`<option ${a.status===s?'selected':''}>${s}</option>`).join('')}
+      </select></td>
+    </tr>`).join('');
+}
+function addAssign(){
+  const n=$('aName').value.trim(),date=$('aDate').value,cat=$('aCat').value;
+  if(!n||!date)return;
+  assigns.push({n,date,cat,status:'Not started'});saveAssigns();renderAssigns();
+  $('aName').value='';$('aDate').value='';
+}
+function changeStatus(i,s){assigns[i].status=s;saveAssigns();}
+renderAssigns();
+
+/* ── Persist editable fields inline ── */
+$('quoteInput').addEventListener('blur',()=>{cfg.quote=$('quoteInput').value;saveCfg();});
+$('motoInput').addEventListener('blur',()=>{cfg.moto=$('motoInput').value;saveCfg();});
+$('dashTitle').addEventListener('blur',()=>{cfg.title=$('dashTitle').textContent.trim();saveCfg();});
+
+/* ── Save cfg ── */
+function saveCfg(){save('sd_cfg',cfg);}
+
+/* ═══ SETTINGS PANEL ═══ */
+function openSettings(){
+  populateSettings();
+  $('settingsPanel').classList.add('open');
+  $('settingsOverlay').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeSettings(){
+  $('settingsPanel').classList.remove('open');
+  $('settingsOverlay').classList.remove('open');
+  document.body.style.overflow='';
+}
+
+function populateSettings(){
+  // General
+  $('cfg-title').value = cfg.title||'';
+  $('cfg-quote').value = cfg.quote||'';
+  $('cfg-moto').value = cfg.moto||'';
+  // Banner
+  (cfg.banner||[]).forEach((em,i)=>{ const el=$('cfg-b'+i); if(el)el.value=em; });
+  // Quote icon picker
+  const qip=$('quoteIconPicker');
+  qip.innerHTML=QUOTE_ICONS.map(e=>
+    `<button class="emoji-btn${cfg.quoteIcon===e?' active':''}" onclick="selectQuoteIcon('${e}')">${e}</button>`
+  ).join('');
+  // Color picker
+  const cp=$('colorPicker');
+  cp.innerHTML=THEME_COLORS.map(c=>
+    `<div class="color-swatch${cfg.accent===c.val?' active':''}" style="background:${c.val}" title="${c.label}" onclick="selectColor('${c.val}')"></div>`
+  ).join('');
+  // Spotify
+  $('cfg-sp-title').value=cfg.spTitle||'';
+  $('cfg-sp-sub').value=cfg.spSub||'';
+  $('cfg-sp-cover').value=cfg.spCover||'🎵';
+  // Tracks
+  renderTrackEditor();
+  // Resources
+  renderResEditor();
+  // Systems
+  renderSysEditor();
+}
+
+function selectQuoteIcon(e){
+  cfg.quoteIcon=e;
+  document.querySelectorAll('#quoteIconPicker .emoji-btn').forEach(b=>b.classList.remove('active'));
+  event.target.classList.add('active');
+}
+function selectColor(c){
+  cfg.accent=c;
+  applyAccent(c);
+  document.querySelectorAll('#colorPicker .color-swatch').forEach(s=>s.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+/* Systems editor */
+function renderSysEditor(){
+  $('sysEditor').innerHTML=(cfg.systems||[]).map((s,i)=>
+    `<div class="sys-edit-item">
+      <button class="sys-emoji-btn" onclick="promptSysEmoji(${i})">${esc(s.emoji)}</button>
+      <input value="${esc(s.label)}" id="sys-lbl-${i}" placeholder="Tên" />
+    </div>`
+  ).join('');
+}
+function promptSysEmoji(i){
+  const e=prompt('Nhập emoji mới:',cfg.systems[i].emoji);
+  if(e){cfg.systems[i].emoji=e.trim();renderSysEditor();}
+}
+
+/* Resources editor */
+function renderResEditor(){
+  const ed=$('resEditor');
+  ed.innerHTML=(cfg.resources||[]).map((r,i)=>
+    `<div class="res-edit-item" id="res-row-${i}">
+      <input style="max-width:36px;text-align:center" value="${esc(r.icon)}" id="res-icon-${i}" placeholder="📌" />
+      <input style="flex:1.5" value="${esc(r.name)}" id="res-name-${i}" placeholder="Tên" />
+      <input style="flex:2" value="${esc(r.url)}" id="res-url-${i}" placeholder="https://..." />
+      <input style="flex:1.5" value="${esc(r.desc)}" id="res-desc-${i}" placeholder="Mô tả" />
+      <button class="res-del-btn" onclick="removeRes(${i})">✕</button>
+    </div>`
+  ).join('');
+}
+function addResField(){
+  cfg.resources.push({icon:'🔗',name:'',url:'',desc:''});
+  renderResEditor();
+}
+function removeRes(i){cfg.resources.splice(i,1);renderResEditor();}
+
+/* Track editor */
+function renderTrackEditor(){
+  $('trackEditor').innerHTML=(cfg.tracks||[]).map((t,i)=>
+    `<div class="track-edit">
+      <input value="${esc(t.name)}" id="trk-name-${i}" placeholder="Tên bài – Nghệ sĩ" style="flex:3"/>
+      <input value="${esc(t.dur)}" id="trk-dur-${i}" placeholder="3:00" style="max-width:60px"/>
+      <button class="res-del-btn" style="color:#c9a0b5" onclick="removeTrack(${i})">✕</button>
+    </div>`
+  ).join('');
+}
+function addTrackField(){cfg.tracks.push({name:'',dur:'3:00'});renderTrackEditor();}
+function removeTrack(i){cfg.tracks.splice(i,1);renderTrackEditor();}
+
+/* Apply all settings */
+function applySettings(){
+  cfg.title=$('cfg-title').value.trim()||'Dashboard';
+  cfg.quote=$('cfg-quote').value;
+  cfg.moto=$('cfg-moto').value;
+  cfg.spTitle=$('cfg-sp-title').value;
+  cfg.spSub=$('cfg-sp-sub').value;
+  cfg.spCover=$('cfg-sp-cover').value||'🎵';
+  // Banner
+  cfg.banner=(cfg.banner||[]).map((_,i)=>$('cfg-b'+i)?$('cfg-b'+i).value||_:_);
+  // Systems labels
+  (cfg.systems||[]).forEach((_,i)=>{
+    const el=$('sys-lbl-'+i);if(el)cfg.systems[i].label=el.value;
+  });
+  // Resources
+  cfg.resources=(cfg.resources||[]).map((_,i)=>({
+    icon:($('res-icon-'+i)||{}).value||'🔗',
+    name:($('res-name-'+i)||{}).value||'',
+    url:($('res-url-'+i)||{}).value||'',
+    desc:($('res-desc-'+i)||{}).value||'',
+  }));
+  // Tracks
+  cfg.tracks=(cfg.tracks||[]).map((_,i)=>({
+    name:($('trk-name-'+i)||{}).value||'',
+    dur:($('trk-dur-'+i)||{}).value||'3:00',
+  }));
+
+  saveCfg();
+  renderAll();
+  closeSettings();
+  showToast();
+}
+
+function showToast(){
+  const t=$('toast');
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+/* ── Banner image upload ── */
+function handleBannerUpload(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    const data = ev.target.result;
+    localStorage.setItem('sd_banner_img', data);
+    $('bannerImg').src = data;
+    $('bannerImg').style.display = 'block';
+    $('bannerPlaceholder').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ── Init ── */
+renderAll();
+</script>
+</body>
+</html>
